@@ -9,19 +9,21 @@
 # No telegram account or api_id required.
 
 function tchelp {
-	echo "Usage: tgchecker.sh [OPTIONS] https://t.me/s/channel_name"
-	echo "Options:"
-	echo "	-t --timeout <sec>		Timeout between checks, seconds [default: 30]"
-	echo "	-n --notify			Throw desktop notification"
-	echo "	-v --voice			Perform text-to-speech conversion and play"
-	echo "	-l --lang <lang>		IETF language tag. Language to speak in. [default: en]"
-	echo "	-i --intro <text>		Append text to be narrated before notification"
-	echo "	-h --help			Show this help"
-	exit 1
+    echo "Usage: tgchecker.sh [OPTIONS] https://t.me/s/channel_name"
+    echo "Options:"
+    echo "	-t, --timeout <sec>      Timeout between checks, seconds [default: 30]"
+    echo "	-n, --notify             Throw desktop notification"
+    echo "	-v, --voice              Perform text-to-speech conversion"
+    echo "	-l, --lang <lang>        IETF language tag. Language to speak in. [default: en]"
+    echo "	-i, --intro <text>       Prepend a message to be voiced before main text"
+    echo "	-m, --maxlength <words>  Limit the text-to-speech length [default: unlimited]"
+    echo "	-c, --cut <text>         Append a message to be voiced if long text was truncated"
+    echo "	-h, --help               Show this help"
+    exit 1
 }
 
 
-OPTIONS=$(getopt -o ht:nvl:i: --long help,timeout,notify,voice,lang:,intro -- "$@")
+OPTIONS=$(getopt -o ht:nvl:i:m:c: --long help,timeout:,notify,voice,lang:,intro:,maxlength:,cut: -- "$@")
 
 eval set -- $OPTIONS
 
@@ -33,6 +35,8 @@ while true; do
 		-v|--voice) VOICE=1 ;;
 		-l|--lang) TCLANG="$2" ; shift ;;
 		-i|--intro) INTRO="$2" ; shift ;;
+		-m|--maxlength) MAXLENGTH="$2" ; shift ;;
+		-c|--cut) CUT="$2" ; shift ;;
 		--)        shift ; break ;;
 		*)         echo "unknown option: $1" ; exit 1 ;;
 	esac
@@ -53,6 +57,14 @@ fi
 
 if [ ! "$INTRO" ]; then
 	INTRO=""
+fi
+
+if [ ! "$MAXLENGTH" ]; then
+	MAXLENGTH=0
+fi
+
+if [ ! "$CUT" ]; then
+	CUT="(cut)"
 fi
 
 name=$(echo $1 | sed 's/^.*\///g')
@@ -78,25 +90,50 @@ while true; do
 
 	if [ ! -z "$new" ]; then
 		old=$new;
+		#old="";
 		echo "$old" > $file_txt
 	fi
 
 	if [ ! -z "$diff" ]; then
+		echo ""
+		echo `date +%H:%M`
 		echo "$diff"
-
-		if [ $NOTIFY ] && \
-			command -v notify-send >/dev/null 2>&1; 
-		then
-			notify-send -a "tgchecker" "$INTRO " "$diff"
-		fi
 
 		if [ $VOICE ] && \
 			command -v gtts-cli >/dev/null 2>&1 && \
 			command -v ffplay >/dev/null 2>&1;
 		then
-			gtts-cli -l $TCLANG "$INTRO $diff" -o $file_mp3
+    		if [[ $MAXLENGTH -gt 0 &&  $(wc -w <<< "$diff") -gt $MAXLENGTH ]]; then
+    		    text="$INTRO `(echo $diff | cut -d' ' -f1-$MAXLENGTH)` $CUT"
+    		else
+    		    text="$INTRO $diff"
+    		fi
+		    gtts-cli -l $TCLANG "$text" -o $file_mp3 --nocheck
 			ffplay $file_mp3 -nodisp -autoexit >/dev/null 2>&1 &
+			FFPLAY_PID=$!
+			btn_mute='mute=Mute'
+		else
+			btn_mute='unmute=Unmute'
 		fi
+
+		if [ $NOTIFY ] && \
+			command -v notify-send >/dev/null 2>&1; 
+		then
+			ret_val=$(notify-send -e -a "tgchecker" -A "$btn_mute" -A "dismiss=Dismiss" "$INTRO " "$diff" &)
+		fi
+
+		case $ret_val in
+			"dismiss")
+				kill $FFPLAY_PID 2>/dev/null
+				;;
+			"mute")
+				kill $FFPLAY_PID 2>/dev/null
+				unset VOICE
+				;;
+			"unmute")
+				VOICE=1
+				;;
+		esac
 	fi
 
 	sleep "$TIMEOUT"s
