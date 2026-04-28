@@ -33,19 +33,21 @@ chmod u+x tgchecker.sh
 ```
 Usage: tgchecker.sh [OPTIONS] https://t.me/s/channel_name
 Options:
-	-t --timeout <sec>		Timeout between checks, seconds [default: 30]
-	-n --notify			Throw desktop notification
-	-v --voice			Perform text-to-speech conversion and play
-	-l --lang <lang>		IETF language tag. Language to speak in. [default: en]
-	-i --intro <text>		Append text to be narrated before notification
-	-h --help			Show this help
+	-t, --timeout <sec>      Timeout between checks, seconds [default: 30]
+	-n, --notify             Throw desktop notification
+	-v, --voice              Perform text-to-speech conversion
+	-l, --lang <lang>        IETF language tag. Language to speak in. [default: en]
+	-i, --intro <text>       Prepend a message to be voiced before main text
+	-m, --maxlength <words>  Limit the text-to-speech length [default: unlimited]
+	-c, --cut <text>         Append a message to be voiced if long text was truncated
+	-h, --help               Show this help
 ```
 ## Usage examples
 On the first launch it will show 5 last messages. It may require quite a time to voice them. So, it's recommended to try without notifications first:
 ```
 tgchecker.sh https://t.me/s/channel_name
 ```
-Check every 60 seconds, throw desktop notifications and perform text-to-speech in ukrainian with intro text:
+Check every 60 seconds, throw desktop notifications and perform text-to-speech in ukrainian with intro text (maximun 15 words):
 ```
-tgchecker.sh -t 60 -n -v -l uk -i "Нове сповіщення:" https://t.me/s/channel_name
+tgchecker.sh -t 60 -n -v -l uk -i "Нове сповіщення:" https://t.me/s/channel_name -m 15 -c "... повідомлення скорочено"
 ```
