@@ -90,7 +90,6 @@ while true; do
 
 	if [ ! -z "$new" ]; then
 		old=$new;
-		#old="";
 		echo "$old" > $file_txt
 	fi
 
@@ -103,37 +102,20 @@ while true; do
 			command -v gtts-cli >/dev/null 2>&1 && \
 			command -v ffplay >/dev/null 2>&1;
 		then
-    		if [[ $MAXLENGTH -gt 0 &&  $(wc -w <<< "$diff") -gt $MAXLENGTH ]]; then
-    		    text="$INTRO `(echo $diff | cut -d' ' -f1-$MAXLENGTH)` $CUT"
-    		else
-    		    text="$INTRO $diff"
-    		fi
+			if [[ $MAXLENGTH -gt 0 &&  $(wc -w <<< "$diff") -gt $MAXLENGTH ]]; then
+				text="$INTRO `(echo $diff | cut -d' ' -f1-$MAXLENGTH)` $CUT"
+			else
+				text="$INTRO $diff"
+			fi
 		    gtts-cli -l $TCLANG "$text" -o $file_mp3 --nocheck
 			ffplay $file_mp3 -nodisp -autoexit >/dev/null 2>&1 &
-			FFPLAY_PID=$!
-			btn_mute='mute=Mute'
-		else
-			btn_mute='unmute=Unmute'
 		fi
 
 		if [ $NOTIFY ] && \
 			command -v notify-send >/dev/null 2>&1; 
 		then
-			ret_val=$(notify-send -e -a "tgchecker" -A "$btn_mute" -A "dismiss=Dismiss" "$INTRO " "$diff" &)
+			notify-send -e -a "tgchecker" "$INTRO " "$diff" &
 		fi
-
-		case $ret_val in
-			"dismiss")
-				kill $FFPLAY_PID 2>/dev/null
-				;;
-			"mute")
-				kill $FFPLAY_PID 2>/dev/null
-				unset VOICE
-				;;
-			"unmute")
-				VOICE=1
-				;;
-		esac
 	fi
 
 	sleep "$TIMEOUT"s
