@@ -18,12 +18,14 @@ function tchelp {
     echo "	-i, --intro <text>       Prepend a message to be voiced before main text"
     echo "	-m, --maxlength <words>  Limit the text-to-speech length [default: unlimited]"
     echo "	-c, --cut <text>         Append a message to be voiced if long text was truncated"
+    echo "	-f, --filter <regex>     Show only posts that match criteria. 'grep -i' executed."
+    echo "	-e, --exclude <regex>    Do not show posts that match criteria 'grep -iv' executed."
     echo "	-h, --help               Show this help"
     exit 1
 }
 
 
-OPTIONS=$(getopt -o ht:nvl:i:m:c: --long help,timeout:,notify,voice,lang:,intro:,maxlength:,cut: -- "$@")
+OPTIONS=$(getopt -o ht:nvl:i:m:c:f:e: --long help,timeout:,notify,voice,lang:,intro:,maxlength:,cut:,filter:,exclude: -- "$@")
 
 eval set -- $OPTIONS
 
@@ -37,6 +39,8 @@ while true; do
 		-i|--intro) INTRO="$2" ; shift ;;
 		-m|--maxlength) MAXLENGTH="$2" ; shift ;;
 		-c|--cut) CUT="$2" ; shift ;;
+		-f| --filter) FILTER="$2" ; shift ;;
+		-e| --exclude) EXCLUDE="$2" ; shift ;;
 		--)        shift ; break ;;
 		*)         echo "unknown option: $1" ; exit 1 ;;
 	esac
@@ -67,6 +71,14 @@ if [ ! "$CUT" ]; then
 	CUT="(cut)"
 fi
 
+if [ ! "$FILTER" ]; then
+	FILTER=""
+fi
+
+if [ ! "$EXCLUDE" ]; then
+	EXCLUDE="*"
+fi
+
 name=$(echo $1 | sed 's/^.*\///g')
 
 file_mp3="/var/tmp/tgchecker_$name.mp3"
@@ -82,6 +94,8 @@ while true; do
 
 	new=$(curl -s $1 | 
 			grep 'tgme_widget_message_text' | 
+			grep -i "$FILTER" | 
+			grep -iv "$EXCLUDE" | 
 			tail -n 5 | 
 			sed -e 's/<[^>]*>/ /g; s/  */ /g; s/^ //g; s/@.*//g;' \
 				-e 's/&#33;/!/g; s/&lt;/</g; s/&gt;/>/g; s/&amp;/&/g; s/&quot;/"/g; s/&#39;/'\''/g; s/&nbsp;/ /g;')
