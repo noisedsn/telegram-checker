@@ -53,3 +53,8 @@ Check every 60 seconds, throw desktop notifications and perform text-to-speech i
 ```
 tgchecker.sh -t 60 -n -v -l uk -i "Нове сповіщення:" https://t.me/s/channel_name -m 15 -c "... повідомлення скорочено"
 ```
+In case of include/exclude filtering, multiple words should be separated with escaped pipe `\|` (the same syntax as in `grep` command):
+```
+tgchecker.sh https://t.me/s/channel_name -nvl uk -f "каб\|мопед\|фпв" -e "котики"
+```
+
