@@ -40,8 +40,9 @@ Options:
 	-i, --intro <text>       Prepend a message to be voiced before main text
 	-m, --maxlength <words>  Limit the text-to-speech length [default: unlimited]
 	-c, --cut <text>         Append a message to be voiced if long text was truncated
-	-f, --filter <regex>     Show only posts that match criteria. 'grep -i' executed.
-	-e, --exclude <regex>    Do not show posts that match criteria 'grep -iv' executed.
+	-f, --filter <regex>     Show only posts that match pattern, e.g., 'search1\|search2'
+	-e, --exclude <regex>    Exclude posts that match pattern, e.g., 'exclude1\|exclude2'
+	-s, --sed <pattern>      Custom sed pattern, e.g., 's/search/replace/g'
 	-h, --help               Show this help
 ```
 ## Usage examples
